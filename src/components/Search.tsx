@@ -20,6 +20,7 @@ import { flushSync } from 'react-dom'
 import { Search as Glass, X } from 'kubai-icons/line'
 import {
   loadLibrary,
+  spell,
   wordsOf,
   type Card,
   type CardProgram,
@@ -61,22 +62,24 @@ const pathOf = (url: string) =>
 /** Each guide's words, read once: its title, then its topics, languages, tags and program, then its description. */
 function readWords({ guides, programs }: Library) {
   const programName = new Map(programs.map(p => [p.slug, p.name]))
+  const read = guides.map(g => ({
+    g,
+    title: wordsOf(g.title),
+    meta: wordsOf(
+      [
+        ...g.topics,
+        ...g.topics.map(topicLabel),
+        ...g.languages,
+        ...g.tags,
+        programName.get(g.ysws ?? '') ?? ''
+      ].join(' ')
+    ),
+    desc: wordsOf(g.description)
+  }))
   return {
     programName,
-    guides: guides.map(g => ({
-      g,
-      title: wordsOf(g.title),
-      meta: wordsOf(
-        [
-          ...g.topics,
-          ...g.topics.map(topicLabel),
-          ...g.languages,
-          ...g.tags,
-          programName.get(g.ysws ?? '') ?? ''
-        ].join(' ')
-      ),
-      desc: wordsOf(g.description)
-    })),
+    guides: read,
+    known: new Set(read.flatMap(x => [...x.title, ...x.meta, ...x.desc])),
     programs: programs
       .filter(p => p.guides > 0 || p.status !== 'ended')
       .map(p => ({ p, words: wordsOf(p.name) })),
@@ -87,6 +90,10 @@ function readWords({ guides, programs }: Library) {
   }
 }
 type Words = ReturnType<typeof readWords>
+
+/** The best rank among the words a typed word may stand for. */
+const best = (x: Words['guides'][number], ws: string[]) =>
+  Math.min(...ws.map(w => rank(x, w)).filter(r => r >= 0))
 
 /** How well one typed word matches a guide, lower is better, or -1 for none: the title first, then a topic, language, tag or program, then the description. */
 function rank(x: Words['guides'][number], w: string) {
@@ -188,13 +195,24 @@ export function Search() {
   const q = useDeferredValue(query.trim())
   const typed = wordsOf(q).length > 0
 
-  // The guides that mention the words in their text.
+  // A word no guide has may be a typo: "discord bto" looks for "discord bot".
+  const typedWords = useMemo(() => wordsOf(q), [q])
+  const spelled = useMemo(
+    () => (words ? spell(typedWords, words.known) : typedWords.map(w => [w])),
+    [words, typedWords]
+  )
+  const fixed = spelled.map(ws => ws[0]).join(' ')
+  const typo = fixed !== typedWords.join(' ')
+
+  // The guides that mention the words in their text, as typed first.
   useEffect(() => {
     if (!open || !typed) return
     let stale = false
     ;(async () => {
       const pf = await loadPagefind()
-      const result = pf ? await pf.debouncedSearch(q, {}, 120) : { results: [] }
+      let result = pf ? await pf.debouncedSearch(q, {}, 120) : { results: [] }
+      if (pf && result && !result.results.length && typo && !stale)
+        result = await pf.debouncedSearch(fixed, {}, 0)
       if (stale || !result) return
       const found = await Promise.all(
         result.results.slice(0, 8).map(r => r.data())
@@ -206,25 +224,26 @@ export function Search() {
     return () => {
       stale = true
     }
-  }, [open, typed, q])
+  }, [open, typed, q, typo, fixed])
 
   const byName = useMemo(() => {
     if (!words || !typed) return { top: [], total: 0, programs: [] }
-    const query = wordsOf(q)
     const hits = words.guides
-      .map(x => ({ g: x.g, r: query.map(w => rank(x, w)) }))
-      .filter(h => h.r.every(r => r >= 0))
-      .map(h => ({ g: h.g, s: h.r.reduce<number>((a, b) => a + b, 0) }))
+      .map(x => ({ g: x.g, r: spelled.map(ws => best(x, ws)) }))
+      .filter(h => h.r.every(Number.isFinite))
+      .map(h => ({ g: h.g, s: h.r.reduce((a, b) => a + b, 0) }))
       .sort((a, b) => a.s - b.s || a.g.title.localeCompare(b.g.title))
     return {
       total: hits.length,
       top: hits.slice(0, 7).map(h => guideRow(h.g, words.programName)),
       programs: words.programs
-        .filter(x => query.every(w => x.words.some(t => t.startsWith(w))))
+        .filter(x =>
+          spelled.every(ws => ws.some(w => x.words.some(t => t.startsWith(w))))
+        )
         .slice(0, 3)
         .map(x => programRow(x.p))
     }
-  }, [words, typed, q])
+  }, [words, typed, spelled])
 
   const searching = inside?.q !== q
   const listed = new Set(byName.top.map(r => pathOf(r.href)))
@@ -276,7 +295,10 @@ export function Search() {
       const row = box.querySelector<HTMLElement>('a.row[data-active]')
       const { style } = glow.current
       style.opacity = row ? '1' : '0'
-      if (!row) return
+      if (!row) {
+        style.height = style.translate = '0' // or the empty list would scroll to where the bar was
+        return
+      }
       style.translate = `0 ${box.offsetTop + row.offsetTop}px`
       style.height = `${row.offsetHeight}px`
     }
@@ -443,7 +465,7 @@ export function Search() {
                 ) : (
                   <>
                     {section(
-                      byName.total === 1 ? '1 guide' : `${byName.total} guides`,
+                      `${typo ? 'Close matches: ' : ''}${byName.total === 1 ? '1 guide' : `${byName.total} guides`}`,
                       byName.top
                     )}
                     {byName.total > byName.top.length && (

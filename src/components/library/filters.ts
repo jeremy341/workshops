@@ -2,6 +2,7 @@
 // guides it leaves. Nothing here draws anything.
 import { topicLabel } from '../../lib/topics'
 import {
+  spell,
   wordsOf,
   type Card,
   type CardProgram,
@@ -223,9 +224,11 @@ export function choose(
     return w
   }
   // Every typed word has to start a word somewhere in the guide's title, description, topics, languages, tags or program.
+  // A word that no guide has may have one typo.
+  const spelled = query.length ? spell(query, guides.flatMap(words)) : []
   const matches = (g: Card) => {
     const has = words(g)
-    return query.every(w => has.some(x => x.startsWith(w)))
+    return spelled.every(ws => ws.some(w => has.some(x => x.startsWith(w))))
   }
   const list = guides.filter(
     g =>
