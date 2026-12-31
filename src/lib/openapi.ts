@@ -311,6 +311,7 @@ export function openApiDocument(site?: URL) {
             'description',
             'type',
             'url',
+            'markdown',
             'external',
             'authors',
             'credits',
@@ -349,6 +350,12 @@ export function openApiDocument(site?: URL) {
               enum: ['guide', 'jam', 'batch', 'workshop', 'link']
             },
             url: { type: 'string', format: 'uri-reference' },
+            markdown: {
+              type: ['string', 'null'],
+              format: 'uri-reference',
+              description:
+                "The guide's whole text as Markdown. Null for a link guide."
+            },
             external: { type: ['string', 'null'], format: 'uri' },
             authors: {
               type: 'array',
@@ -708,8 +715,9 @@ export function openApiDocument(site?: URL) {
         },
         LegacyGuideList: {
           type: 'object',
-          required: ['count', 'guides'],
+          required: ['newer', 'count', 'guides'],
           properties: {
+            newer: { type: 'string', format: 'uri' },
             count: { type: 'integer' },
             guides: {
               type: 'array',
@@ -719,8 +727,9 @@ export function openApiDocument(site?: URL) {
         },
         LegacyProgramList: {
           type: 'object',
-          required: ['count', 'programs'],
+          required: ['newer', 'count', 'programs'],
           properties: {
+            newer: { type: 'string', format: 'uri' },
             count: { type: 'integer' },
             programs: {
               type: 'array',
@@ -730,8 +739,9 @@ export function openApiDocument(site?: URL) {
         },
         LegacyTopicList: {
           type: 'object',
-          required: ['count', 'topics'],
+          required: ['newer', 'count', 'topics'],
           properties: {
+            newer: { type: 'string', format: 'uri' },
             count: { type: 'integer' },
             topics: {
               type: 'array',

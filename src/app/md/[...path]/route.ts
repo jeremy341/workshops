@@ -35,6 +35,10 @@ export async function GET(
   if (d.type === 'link' && d.url) lines.push(`Opens: ${d.url}`)
   lines.push('', markdownOf(await withLiveNumbers(entry)), '')
   return new Response(lines.join('\n'), {
-    headers: { 'Content-Type': 'text/markdown; charset=utf-8' }
+    headers: {
+      'Content-Type': 'text/markdown; charset=utf-8',
+      // The API links to these, so a page on another site can read them too, like the API itself.
+      'Access-Control-Allow-Origin': '*'
+    }
   })
 }
