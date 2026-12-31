@@ -5,6 +5,7 @@ import { PageFrame } from '../../../components/Shell'
 import { Toc } from '../../../components/Toc'
 import { getCollection, getPage } from '../../../lib/content'
 import { metadataFor } from '../../../lib/head'
+import { withLiveNumbers } from '../../../lib/live-numbers'
 import { toToc } from '../../../lib/toc'
 
 export const dynamicParams = false
@@ -25,7 +26,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function Docs(props: Props) {
   const entry = await entryOf(props)
   if (!entry) notFound()
-  const { html, headings } = await renderEntry(entry)
+  const { html, headings } = await renderEntry(await withLiveNumbers(entry))
   return (
     <PageFrame
       entry={entry}

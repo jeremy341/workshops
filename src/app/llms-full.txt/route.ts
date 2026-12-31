@@ -1,6 +1,7 @@
 // The docs for writing guides, the website and the API, in one text file, so a program can read how the site
 // works in a single request. Guides are not included: there are hundreds, and each has its own .md address.
 import { getCollection } from '../../lib/content'
+import { withLiveNumbers } from '../../lib/live-numbers'
 import { abs, NAME, REPO } from '../../lib/site'
 
 export const dynamic = 'force-static'
@@ -23,7 +24,7 @@ export async function GET() {
       '',
       `Page: ${abs(`/${e.id}/`)}`,
       '',
-      e.body.trim(),
+      (await withLiveNumbers(e)).body.trim(),
       ''
     )
   }
