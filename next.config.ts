@@ -33,7 +33,12 @@ const config: NextConfig = {
       permanent: true
     })),
     // Where guides lived on workshops.hackclub.com and jams.hackclub.com.
-    ...oldAddresses().map(r => ({ ...r, permanent: true })),
+    // Some crawlers and apps write the _ in them as %5F, and an address is matched as it was sent.
+    ...oldAddresses().map(r => ({
+      ...r,
+      source: r.source.replaceAll('_', '(_|%5[Ff])'),
+      permanent: true
+    })),
     // A guide's finished project is a small site of its own in public/demos.
     {
       source: '/demos/:name',
