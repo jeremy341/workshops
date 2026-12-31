@@ -13,6 +13,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   ViewTransition
 } from 'react'
 import {
@@ -91,8 +92,8 @@ const statusOf = {
 export type Row = { topic: string; count: number; items: Card[] }
 type Props = {
   programs: CardProgram[]
-  /** The home page: a few beginner guides, then a row of guides per topic. */
-  starters?: Card[]
+  /** The home page: three beginner guides at a time (src/lib/starters.ts), then a row of guides per topic. */
+  starters?: Card[][]
   rows?: Row[]
   total?: number
   sections?: Library['sections']
@@ -103,6 +104,15 @@ type Props = {
 
 const PAGE = 24 // a long list shows a page at a time
 let lastOpened = '' // which card, as "row slug": a guide can be on the page twice, and only one picture can fly
+
+// Which set of starters it is now. It changes every four hours, for everyone at the same moment.
+const SET_LASTS = 4 * 60 * 60 * 1000
+const setNow = () => Math.floor(Date.now() / SET_LASTS)
+const never = () => () => {}
+// The page is older than the set it has to show, so this runs before the page paints and React agrees with it after.
+const showSet = `(function(s){var a=s.parentNode.querySelectorAll('.starters');
+a.forEach(function(u,i){u.hidden=i!==Math.floor(Date.now()/${SET_LASTS})%a.length})})(document.currentScript)`
+
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function GuideLibrary({
@@ -124,6 +134,8 @@ export function GuideLibrary({
   const [opened, setOpened] = useState(lastOpened)
   const open = (place: string) => setOpened((lastOpened = place))
   const [sheet, setSheet] = useState(false) // on phones the filters fold away behind one button
+  const clock = useSyncExternalStore(never, setNow, () => undefined)
+  const starterSet = (clock ?? 0) % starters.length
   const filtersButton = useRef<HTMLButtonElement>(null)
   const toolbar = useRef<HTMLDivElement>(null)
 
@@ -273,23 +285,39 @@ export function GuideLibrary({
       {!filtering && !fixed && starters.length > 0 && (
         <section aria-labelledby="start-here">
           <h2 id="start-here">Never built anything? Start here</h2>
-          <ul className="starters">
-            {starters.map(g => (
-              <li key={g.slug}>
-                <Link
-                  className="starter"
-                  href={`/${g.slug}/`}
-                  prefetch={false}
-                  onClick={() => open(`start ${g.slug}`)}
-                >
-                  <Picture g={g} eager flies={opened === `start ${g.slug}`} />
-                  <span className="title">{g.title}</span>
-                  <span className="desc">{g.description}</span>
-                  <Facts g={g} program={programOf.get(g.ysws ?? '')} />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {starters.map((set, i) => (
+            <ul
+              key={set[0].slug}
+              className="starters"
+              hidden={i !== starterSet}
+              suppressHydrationWarning
+            >
+              {set.map(g => {
+                const place = `start ${g.slug}`
+                return (
+                  <li key={g.slug}>
+                    <Link
+                      className="starter"
+                      href={`/${g.slug}/`}
+                      prefetch={false}
+                      onClick={() => open(place)}
+                    >
+                      <Picture
+                        g={g}
+                        flies={i === starterSet && opened === place}
+                      />
+                      <span className="title">{g.title}</span>
+                      <span className="desc">{g.description}</span>
+                      <Facts g={g} program={programOf.get(g.ysws ?? '')} />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          ))}
+          {clock === undefined && (
+            <script dangerouslySetInnerHTML={{ __html: showSet }} />
+          )}
         </section>
       )}
 
@@ -739,21 +767,13 @@ const Plate = ({ p }: { p: CardProgram }) => (
 )
 
 /** A guide with no picture of its own shows a drawn cover in its topic's color. */
-const Picture = ({
-  g,
-  eager,
-  flies
-}: {
-  g: Card
-  eager?: boolean
-  flies?: boolean
-}) => {
+const Picture = ({ g, flies }: { g: Card; flies?: boolean }) => {
   const img = (
     <img
       className={`pic${g.drawn ? ' drawn' : ''}`}
       {...sized(g.cover, 384, '(max-width: 40rem) 72vw, 24rem')}
       alt=""
-      loading={eager ? 'eager' : 'lazy'}
+      loading="lazy"
       decoding="async"
     />
   )

@@ -75,6 +75,9 @@
   gap: 1.5rem;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.library .starters[hidden] {
+  display: none;
+}
 .library .starters li {
   margin: 0;
   display: flex;
