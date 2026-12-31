@@ -22,7 +22,7 @@ import type { Entry } from '../lib/content'
 import { authorsOf, getGuides, getPrograms } from '../lib/guides'
 import { sized } from '../lib/images'
 import { translationsOf, type Translation } from '../lib/pages'
-import { editUrl, historyUrl, NAME, reportUrl } from '../lib/site'
+import { editUrl, historyUrl, NAME, originalUrl, reportUrl } from '../lib/site'
 import { sortTopics, topicLabel } from '../lib/topics'
 import { Avatar } from './Avatar'
 import { Icon } from './Icon'
@@ -229,7 +229,11 @@ export async function GuideHead({
               {d.changed === 'rewritten'
                 ? 'This guide was rewritten for this site.'
                 : 'This guide was improved for this site.'}{' '}
-              <a href={d.source ?? historyUrl(entry.filePath)}>
+              <a
+                href={
+                  d.source ? originalUrl(d.source) : historyUrl(entry.filePath)
+                }
+              >
                 {d.source ? 'See the original' : 'See what changed'}
               </a>
               .

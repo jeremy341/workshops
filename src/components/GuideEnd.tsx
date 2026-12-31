@@ -40,7 +40,7 @@ import {
 } from '../lib/guides'
 import { sized } from '../lib/images'
 import type { Heading } from '../lib/markdown'
-import { editUrl, historyUrl } from '../lib/site'
+import { editUrl, historyUrl, originalUrl, workshopName } from '../lib/site'
 import { Icon } from './Icon'
 import { Presenter, type Lesson } from './Presenter'
 import { ShareForm } from './ShareForm'
@@ -58,9 +58,6 @@ const shareName = ({ id, data }: Entry) =>
   (oldNames as Record<string, string>)[id.replace(/^guides\//, '')] ??
   data.title
 
-/** A workshop's old address on this site leads to its page here now, so its source is the original file on GitHub. */
-const workshopName = (source?: string) =>
-  source?.match(/^https:\/\/workshops\.hackclub\.com\/([^/]+)/)?.[1]
 const host = (u: string) => new URL(u).hostname.replace(/^www\./, '')
 /** Where the full text of a guide's licence is: Creative Commons, or the copy of the source repo's own licence in public/licenses. */
 function licenseText(license: string, source?: string) {
@@ -301,15 +298,7 @@ function Credits({ entry, program }: { entry: Entry; program?: Program }) {
         )}
         {d.source && (
           <Credit icon={Globe} name="First published on">
-            <a
-              href={
-                workshopName(d.source)
-                  ? `https://github.com/hackclub/hackclub/tree/main/workshops/${workshopName(d.source)}`
-                  : d.source
-              }
-            >
-              {host(d.source)}
-            </a>
+            <a href={originalUrl(d.source)}>{host(d.source)}</a>
           </Credit>
         )}
         {d.license && (
@@ -321,7 +310,8 @@ function Credits({ entry, program }: { entry: Entry; program?: Program }) {
                 the other guides
                 {d.source && (
                   <>
-                    ; the original is on <a href={d.source}>{host(d.source)}</a>
+                    ; the original is on{' '}
+                    <a href={originalUrl(d.source)}>{host(d.source)}</a>
                   </>
                 )}
                 .
@@ -467,7 +457,7 @@ function WhatNext({ guides }: { guides: GuideCard[] }) {
                     className="plate"
                     src={g.program.icon}
                     alt={g.program.name}
-                    title={`A ${g.program.name} guide`}
+                    title={`Made for ${g.program.name}`}
                     style={{ background: g.program.color }}
                     loading="lazy"
                   />

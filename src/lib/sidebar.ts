@@ -76,7 +76,7 @@ export async function librarySidebar(): Promise<NavItem[]> {
       ...(program && {
         ...badge(g.ysws),
         program: g.ysws,
-        title: `A ${program.data.title} guide`
+        title: `Made for ${program.data.title}`
       })
     }
   }

@@ -259,13 +259,16 @@ nav.sidebar ul a.docs-button {
   padding: 0.6rem 1rem;
   border: 1.5px solid var(--hc-red);
   border-radius: var(--hc-radius-pill);
-  color: var(--hc-red);
+  color: var(--g-red-text);
   font-weight: 600;
   text-decoration: none;
 }
+nav.sidebar ul a.docs-button > span {
+  flex: none;
+}
 nav.sidebar ul a.docs-button:hover {
-  background: var(--hc-red);
-  color: var(--g-canvas);
+  background: var(--hc-red-button);
+  color: #fff;
 }
 /* "Back to the guides" at the foot of the docs sidebar: the same red outline pill, in place of a group of one link. */
 nav.sidebar a.docs-back {
@@ -277,13 +280,13 @@ nav.sidebar a.docs-back {
   padding: 0.6rem 1rem;
   border: 1.5px solid var(--hc-red);
   border-radius: var(--hc-radius-pill);
-  color: var(--hc-red);
+  color: var(--g-red-text);
   font-weight: 600;
   text-decoration: none;
 }
 nav.sidebar a.docs-back:hover {
-  background: var(--hc-red);
-  color: var(--g-canvas);
+  background: var(--hc-red-button);
+  color: #fff;
 }
 /* A slim rounded thumb with no arrows, instead of the system's grey bar with its arrow at the top. */
 .sidebar-pane::-webkit-scrollbar {
@@ -1745,7 +1748,7 @@ h3[id] {
 
 /* Sidebar: the link at the end of a long category, opens the home page filtered to the rest. */
 a.show-more {
-  color: var(--hc-red);
+  color: var(--g-red-text);
   font-weight: 600;
 }
 

@@ -793,7 +793,7 @@ const Facts = ({ g, program }: { g: Card; program?: CardProgram }) => (
       <span key={x}>{x}</span>
     ))}
     {program && (
-      <span className="mark" title={`A ${program.name} guide`}>
+      <span className="mark" title={`Made for ${program.name}`}>
         {program.icon && <Plate p={program} />}
         {program.name}
       </span>
