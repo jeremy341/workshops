@@ -80,7 +80,6 @@ export const docsNav: {
         href: '/docs/api/programs-and-topics/'
       },
       { label: 'Filtering and sorting recipes', href: '/docs/api/recipes/' },
-      { label: 'Examples you can copy', href: '/docs/api/examples/' },
       {
         label: 'How fresh is the data',
         href: '/docs/api/how-fresh-is-the-data/'
