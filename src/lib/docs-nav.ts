@@ -75,7 +75,6 @@ export const docsNav: {
       { label: 'Your first request', href: '/docs/api/your-first-request/' },
       { label: 'What you can get', href: '/docs/api/endpoints/' },
       { label: 'What a guide looks like', href: '/docs/api/guides/' },
-      { label: 'Fields at a glance', href: '/docs/api/field-reference/' },
       {
         label: 'Programs, topics and search',
         href: '/docs/api/programs-and-topics/'
